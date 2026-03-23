@@ -7,17 +7,16 @@ import os
 
 
 # 🔧 Replace with your values
-API_KEY = os.environ("APPSHEET_API_KEY")
+API_KEY = os.environ.get("APPSHEET_API_KEY")
 APP_ID = "41b22e83-8de3-4d43-9f3b-20b6274a47cc"
-TABLE_NAME = "Purchase%20Requirement%20%20Parts"
-TABLE_NAME_2= "Purchase%20Requirement%20Sub%20Parts"
-TABLE_NAME_3= "Purchase%20Requirement%20Assembled%20Parts"
+TABLE_NAME = "Packing"
+TABLE_NAME_2= "Outgoing%20Boxes"
 
 
 url = f"https://api.appsheet.com/api/v2/apps/{APP_ID}/tables/{TABLE_NAME}/Action"
-stage = "Part"
+stage = "Packing"
 def send_failure_email(stage):
-    subject = f"Task Failed - Order Sequence Matrix - {stage}"
+    subject = f"Task Failed - Box Inventory - {stage}"
     sender_email = "infento.woocommerce.bot@gmail.com"
     receiver_email = ["vinu@infento.com"]
     password = "wkou jsqv ulwe djxn"
@@ -39,7 +38,35 @@ if response.status_code == 200:
     print("✅ Part Data retrieved:")
     print(data)
     df = pd.DataFrame(data)
+
     df = df.drop(columns=["_RowNumber"], errors="ignore")
+    df["Quantity"] = (
+        df["Quantity"]
+        .astype(str)
+        .str.strip()
+        .pipe(pd.to_numeric, errors="coerce")
+        .astype("Int64")
+    )
+    df["Price"] = pd.to_numeric(
+        df["Price"].astype(str).str.strip(),
+        errors="coerce"
+    )
+    df["Value of Packed Boxes"] = (
+        df["Value of Packed Boxes"]
+        .astype(str)
+        .str.strip()
+        .pipe(pd.to_numeric, errors="coerce")
+        .astype("Int64")
+    )
+    df["Date"] = pd.to_datetime(
+        df["Date"],
+        dayfirst=True,
+        errors="coerce"
+    )
+
+    df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
+    df = df.where(pd.notna(df), None)
+    df = df.fillna(0)
     print(df.head())
 
     # -------------------------
@@ -59,8 +86,8 @@ if response.status_code == 200:
     # -------------------------
     # 📄 Open sheet
     # -------------------------
-    SPREADSHEET_NAME = "ERP Export 2026"
-    SHEET_NAME = "Part upload Scheduled"
+    SPREADSHEET_NAME = "Production efficiency"
+    SHEET_NAME = "Made Boxes ERP"
 
     sheet = client.open(SPREADSHEET_NAME).worksheet(SHEET_NAME)
 
@@ -72,14 +99,13 @@ if response.status_code == 200:
 
     # Convert DataFrame to list of lists
     data_to_upload = [df.columns.tolist()] + df.values.tolist()
-
     # Bulk update
     sheet.update(data_to_upload)
 
-    print("✅ Part Data Upload complete!")
+    print("✅ Packing Data Upload complete!")
 else:
     stage = "Part"
-    print(f"❌ Error Part Data Download: {response.status_code}")
+    print(f"❌ Error Packing Data Download: {response.status_code}")
     print(response.text)
     send_failure_email(stage)
 
@@ -95,9 +121,34 @@ if response.status_code == 200:
     print("✅ Data retrieved:")
     print(data)
     df = pd.DataFrame(data)
+
     df = df.drop(columns=["_RowNumber"], errors="ignore")
+    df["Quantity"] = (
+        df["Quantity"]
+        .astype(str)
+        .str.strip()
+        .pipe(pd.to_numeric, errors="coerce")
+        .astype("Int64")
+    )
+    df["Price"] = pd.to_numeric(
+        df["Price"].astype(str).str.strip(),
+        errors="coerce"
+    )
+    df["Value of Outgoing Boxes"] = pd.to_numeric(
+        df["Value of Outgoing Boxes"].astype(str).str.strip(),
+        errors="coerce"
+    )
+    df["Date"] = pd.to_datetime(
+        df["Date"],
+        dayfirst=True,
+        errors="coerce"
+    )
+
+    df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
+    df = df.where(pd.notna(df), None)
+    df = df.fillna(0)
     print(df.head())
-    SHEET_NAME_2 = "Sub Part upload Scheduled"
+    SHEET_NAME_2 = "Outgoing Boxes ERP"
 
     sheet = client.open(SPREADSHEET_NAME).worksheet(SHEET_NAME_2)
 
@@ -106,47 +157,13 @@ if response.status_code == 200:
 
     # Convert DataFrame to list of lists
     data_to_upload = [df.columns.tolist()] + df.values.tolist()
-
     # Bulk update
     sheet.update(data_to_upload)
 
-    print("✅ Sub Part Data Upload complete!")
+    print("✅ Outgoing Box Data Upload complete!")
 else:
-    stage= "Sub Part"
+    stage= "Outgoing Boxes"
     print(f"❌ Error Sub Part Data Download: {response.status_code}")
     print(response.text)
     send_failure_email(stage)
 
-#Upload Ass Parts
-
-url_3 = f"https://api.appsheet.com/api/v2/apps/{APP_ID}/tables/{TABLE_NAME_3}/Action"
-
-
-response = requests.post(url_3, headers=headers, json=payload)
-
-if response.status_code == 200:
-    data = response.json()
-    print("✅ Data retrieved:")
-    print(data)
-    df = pd.DataFrame(data)
-    df = df.drop(columns=["_RowNumber"], errors="ignore")
-    print(df.head())
-    SHEET_NAME_3 = "Ass Part upload Scheduled"
-
-    sheet = client.open(SPREADSHEET_NAME).worksheet(SHEET_NAME_3)
-
-    # Clear existing content
-    sheet.clear()
-
-    # Convert DataFrame to list of lists
-    data_to_upload = [df.columns.tolist()] + df.values.tolist()
-
-    # Bulk update
-    sheet.update(data_to_upload)
-
-    print("✅ Ass Part Data Upload complete!")
-else:
-    stage="Ass Part"
-    print(f"❌ Error Ass Part Data Download: {response.status_code}")
-    print(response.text)
-    send_failure_email(stage)
