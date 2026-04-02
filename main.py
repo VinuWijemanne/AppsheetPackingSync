@@ -35,7 +35,7 @@ response = requests.post(url, headers=headers, json=payload)
 
 if response.status_code == 200:
     data = response.json()
-    print("✅ Part Data retrieved:")
+    print("✅ Packing Data retrieved:")
     print(data)
     df = pd.DataFrame(data)
 
@@ -100,7 +100,7 @@ if response.status_code == 200:
     # Convert DataFrame to list of lists
     data_to_upload = [df.columns.tolist()] + df.values.tolist()
     # Bulk update
-    sheet.update(data_to_upload)
+    sheet.update(data_to_upload,value_input_option="USER_ENTERED")
 
     print("✅ Packing Data Upload complete!")
 else:
@@ -109,7 +109,7 @@ else:
     print(response.text)
     send_failure_email(stage)
 
-#Upload Sub Parts
+#Made boxes
 
 url_2 = f"https://api.appsheet.com/api/v2/apps/{APP_ID}/tables/{TABLE_NAME_2}/Action"
 
@@ -158,7 +158,7 @@ if response.status_code == 200:
     # Convert DataFrame to list of lists
     data_to_upload = [df.columns.tolist()] + df.values.tolist()
     # Bulk update
-    sheet.update(data_to_upload)
+    sheet.update(data_to_upload,value_input_option="USER_ENTERED")
 
     print("✅ Outgoing Box Data Upload complete!")
 else:
