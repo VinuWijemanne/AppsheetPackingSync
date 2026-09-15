@@ -4,6 +4,7 @@ import gspread
 import pandas as pd
 from google.oauth2.service_account import Credentials
 import os
+import smtplib
 
 
 # 🔧 Replace with your values
@@ -16,10 +17,18 @@ TABLE_NAME_2= "Outgoing%20Boxes"
 url = f"https://api.appsheet.com/api/v2/apps/{APP_ID}/tables/{TABLE_NAME}/Action"
 stage = "Packing"
 def send_failure_email(stage):
-    subject = f"Task Failed - Box Inventory - {stage}"
+    subject = f"Task Failed - Packing ERP - {stage}"
     sender_email = "infento.woocommerce.bot@gmail.com"
     receiver_email = ["vinu@infento.com"]
     password = "wkou jsqv ulwe djxn"
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com") as server:
+            server.login(sender_email, password)
+            server.sendmail(from_addr=sender_email, to_addrs=receiver_email, msg=subject)
+        print("ERROR : Notifiaction sent successfully")
+    except Exception as e:
+        print(f"Failed to send email: {e}")
+
 headers = {
     "ApplicationAccessKey": API_KEY,
     "Content-Type": "application/json"
@@ -86,7 +95,7 @@ if response.status_code == 200:
     # -------------------------
     # 📄 Open sheet
     # -------------------------
-    SPREADSHEET_NAME = "Production efficiency"
+    SPREADSHEET_NAME = "Production Cost Efficiency"
     SHEET_NAME = "Made Boxes ERP"
 
     sheet = client.open(SPREADSHEET_NAME).worksheet(SHEET_NAME)
@@ -101,6 +110,7 @@ if response.status_code == 200:
     data_to_upload = [df.columns.tolist()] + df.values.tolist()
     # Bulk update
     sheet.update(data_to_upload,value_input_option="USER_ENTERED")
+
 
     print("✅ Packing Data Upload complete!")
 else:
